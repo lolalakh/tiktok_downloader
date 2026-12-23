@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Downloader - កម្មវិធីទាញយកវីដេអូ TikTok</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kantumruy Pro & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Kantumruy Pro', 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 10px;
+        }
+        /* TikTok Gradient Text */
+        .tiktok-gradient-text {
+            background: linear-gradient(to right, #00f2fe, #fe0979);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* TikTok Gradient Button */
+        .tiktok-gradient-btn {
+            background: linear-gradient(45deg, #00f2fe -20%, #fe0979 100%);
+        }
+        .tiktok-gradient-btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col items-center justify-start py-6 px-4 select-none">
+
+    <!-- Main Mobile-First Container (Portrait Mode Focus) -->
+    <div class="w-full max-w-md bg-slate-800/80 backdrop-blur-md border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        
+        <!-- Header -->
+        <header class="p-6 text-center border-b border-slate-700/60 bg-slate-900/50">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 shadow-lg mb-3">
+                <i class="fa-brands fa-tiktok text-3xl tiktok-gradient-text"></i>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight">TikTok <span class="tiktok-gradient-text">Downloader</span></h1>
+            <p class="text-slate-400 text-sm mt-1">ទាញយកវីដេអូ TikTok គ្មានជាប់ Logo យ៉ាងរហ័ស</p>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="p-6 flex-grow flex flex-col gap-5">
+            
+            <!-- Custom Notification / Toast Box -->
+            <div id="toastBox" class="hidden transition-all duration-300 transform translate-y-0 rounded-2xl p-3.5 text-sm font-medium flex items-center gap-3 shadow-lg">
+                <i id="toastIcon" class="fa-solid fa-circle-info text-lg"></i>
+                <span id="toastMessage">សារជូនដំណឹង</span>
+            </div>
+
+            <!-- Input Section -->
+            <div class="flex flex-col gap-3">
+                <label for="urlInput" class="text-sm font-medium text-slate-300 ml-1">បញ្ចូលតំណភ្ជាប់ (Link) វីដេអូ TikTok៖</label>
+                
+                <div class="relative flex items-center">
+                    <input type="text" id="urlInput" 
+                        placeholder="ឧទាហរណ៍៖ https://vm.tiktok.com/..." 
+                        class="w-full bg-slate-900/90 border border-slate-600 focus:border-pink-500 rounded-2xl py-3.5 pl-4 pr-12 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">
+                    
+                    <!-- Clear Input Button -->
+                    <button id="clearBtn" onclick="clearInput()" class="hidden absolute right-3 text-slate-400 hover:text-white p-1.5 rounded-full transition-colors" title="សម្អាត">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Action Buttons: Paste & Download -->
+                <div class="grid grid-cols-2 gap-3 mt-1">
+                    <button onclick="pasteLink()" class="flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-semibold py-3.5 px-4 rounded-2xl transition-all shadow-md">
+                        <i class="fa-regular fa-clipboard text-cyan-400"></i>
+                        <span>បិទភ្ជាប់ (Paste)</span>
+                    </button>
+
+                    <button id="downloadBtn" onclick="fetchVideo()" class="tiktok-gradient-btn active:scale-95 text-white font-semibold py-3.5 px-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>ស្វែងរកវីដេអូ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden py-10 flex flex-col items-center justify-center gap-3 text-slate-300">
+                <div class="w-10 h-10 border-4 border-slate-600 border-t-pink-500 rounded-full animate-spin"></div>
+                <p class="text-sm animate-pulse">កំពុងទាញយកទិន្នន័យវីដេអូ សូមរង់ចាំ...</p>
+            </div>
+
+            <!-- Video Result Preview Section (Portrait 9:16 Aspect Ratio) -->
+            <div id="resultSection" class="hidden flex-col gap-4 mt-2 pt-5 border-t border-slate-700/80 animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-800/50">
+                        <i class="fa-solid fa-check-circle mr-1"></i> រកឃើញវីដេអូហើយ
+                    </span>
+                    <span id="authorName" class="text-xs text-slate-400 font-medium truncate max-w-[160px]">@username</span>
+                </div>
+
+                <!-- Portrait Video Container -->
+                <div class="relative w-full aspect-[9/16] bg-black rounded-2xl overflow-hidden border border-slate-700 shadow-xl mx-auto max-w-[280px]">
+                    <video id="videoPlayer" controls playsinline class="w-full h-full object-cover" poster="">
+                        កម្មវិធីរុករករបស់អ្នកមិនគាំទ្រការបង្ហាញវីដេអូទេ។
+                    </video>
+                </div>
+
+                <!-- Video Title / Caption -->
+                <p id="videoTitle" class="text-sm text-slate-300 line-clamp-2 text-center px-2"></p>
+
+                <!-- Video Quality Selector -->
+                <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-xs font-medium text-slate-400">
+                            <i class="fa-solid fa-sliders text-pink-400 mr-1"></i> ជ្រើសរើសកម្រិតគុណភាព៖
+                        </span>
+                        <span id="fileSizeBadge" class="text-xs font-semibold text-cyan-400 bg-cyan-950/70 px-2 py-0.5 rounded-md hidden"></span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2" id="qualitySelector">
+                        <button type="button" id="btnQualityHD" onclick="selectQuality('hd')" 
+                            class="py-2 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 bg-pink-600/20 border-pink-500 text-white shadow-sm">
+                            <i class="fa-solid fa-crown text-amber-400"></i>
+                            <span>ច្បាស់ខ្លាំង (HD)</span>
+                        </button>
+                        <button type="button" id="btnQualitySD" onclick="selectQuality('sd')" 
+                            class="py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-video"></i>
+                            <span>ធម្មតា (SD)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Final Save / Download Buttons -->
+                <div class="flex flex-col gap-2.5 mt-1">
+                    <a id="saveVideoBtn" href="#" download="tiktok-video.mp4" target="_blank" rel="noopener noreferrer"
+                        class="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold py-3.5 px-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 text-center">
+                        <i class="fa-solid fa-download text-lg"></i>
+                        <span id="saveVideoBtnText">ទាញយកវីដេអូ HD (MP4)</span>
+                    </a>
+                    
+                    <a id="saveAudioBtn" href="#" download="tiktok-audio.mp3" target="_blank" rel="noopener noreferrer"
+                        class="w-full bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-medium py-3 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-music text-pink-400"></i>
+                        <span>ទាញយកតែសំឡេង (MP3)</span>
+                    </a>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="p-4 text-center text-xs text-slate-500 bg-slate-900/40 border-t border-slate-800">
+            <p>រចនាឡើងសម្រាប់ការប្រើប្រាស់លើទូរស័ព្ទ (Portrait Mode)</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const urlInput = document.getElementById('urlInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const loadingState = document.getElementById('loadingState');
+        const resultSection = document.getElementById('resultSection');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const videoTitle = document.getElementById('videoTitle');
+        const authorName = document.getElementById('authorName');
+        const saveVideoBtn = document.getElementById('saveVideoBtn');
+        const saveVideoBtnText = document.getElementById('saveVideoBtnText');
+        const saveAudioBtn = document.getElementById('saveAudioBtn');
+        const btnQualityHD = document.getElementById('btnQualityHD');
+        const btnQualitySD = document.getElementById('btnQualitySD');
+        const fileSizeBadge = document.getElementById('fileSizeBadge');
+        const toastBox = document.getElementById('toastBox');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastIcon = document.getElementById('toastIcon');
+
+        // Store fetched video data globally for quality switching
+        let currentVideoData = null;
+        let selectedQuality = 'hd';
+
+        // Format bytes to MB
+        function formatFileSize(bytes) {
+            if (!bytes || isNaN(bytes)) return '';
+            const mb = (bytes / (1024 * 1024)).toFixed(1);
+            return `${mb} MB`;
+        }
+
+        // Switch between HD and SD video quality
+        function selectQuality(quality) {
+            if (!currentVideoData) return;
+            selectedQuality = quality;
+
+            const activeClasses = ['bg-pink-600/20', 'border-pink-500', 'text-white', 'font-bold', 'shadow-sm'];
+            const inactiveClasses = ['bg-slate-800/80', 'border-slate-700', 'text-slate-400', 'font-semibold', 'hover:text-white'];
+
+            if (quality === 'hd' && currentVideoData.hdplay) {
+                btnQualityHD.classList.remove(...inactiveClasses);
+                btnQualityHD.classList.add(...activeClasses);
+                btnQualitySD.classList.remove(...activeClasses);
+                btnQualitySD.classList.add(...inactiveClasses);
+
+                saveVideoBtn.href = currentVideoData.hdplay;
+                saveVideoBtnText.textContent = 'ទាញយកវីដេអូ HD (MP4)';
+                
+                const sizeText = formatFileSize(currentVideoData.hd_size);
+                if (sizeText) {
+                    fileSizeBadge.textContent = sizeText;
+                    fileSizeBadge.classList.remove('hidden');
+                } else {
+                    fileSizeBadge.classList.add('hidden');
+                }
+
+                setupDirectDownload(saveVideoBtn, currentVideoData.hdplay, `TikTok_HD_${currentVideoData.id || 'video'}.mp4`);
+            } else {
+                selectedQuality = 'sd';
+                btnQualitySD.classList.remove(...inactiveClasses);
+                btnQualitySD.classList.add(...activeClasses);
+                btnQualityHD.classList.remove(...activeClasses);
+                btnQualityHD.classList.add(...inactiveClasses);
+
+                saveVideoBtn.href = currentVideoData.play;
+                saveVideoBtnText.textContent = 'ទាញយកវីដេអូ SD (MP4)';
+
+                const sizeText = formatFileSize(currentVideoData.size);
+                if (sizeText) {
+                    fileSizeBadge.textContent = sizeText;
+                    fileSizeBadge.classList.remove('hidden');
+                } else {
+                    fileSizeBadge.classList.add('hidden');
+                }
+
+                setupDirectDownload(saveVideoBtn, currentVideoData.play, `TikTok_SD_${currentVideoData.id || 'video'}.mp4`);
+            }
+        }
+
+        // Toggle clear button visibility on input
+        // Paste Function using Clipboard API with Enhanced Fallback & URL Extraction
+        async function pasteLink() {
+            let pastedText = '';
+
+            // Method 1: Modern Clipboard API
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    pastedText = await navigator.clipboard.readText();
+                }
+            } catch (err) {
+                console.warn('Clipboard API blocked or denied, trying fallback...', err);
+            }
+
+            // Method 2: Legacy execCommand('paste') fallback for restricted iframes/browsers
+            if (!pastedText) {
+                try {
+                    const tempInput = document.createElement('textarea');
+                    tempInput.style.position = 'fixed';
+                    tempInput.style.opacity = '0';
+                    document.body.appendChild(tempInput);
+                    tempInput.focus();
+                    const success = document.execCommand('paste');
+                    if (success) {
+                        pastedText = tempInput.value;
+                    }
+                    document.body.removeChild(tempInput);
+                } catch (fallbackErr) {
+                    console.warn('Fallback paste failed:', fallbackErr);
+                }
+            }
+
+            // Process the pasted text if retrieved
+            if (pastedText && pastedText.trim().length > 0) {
+                // Extract clean URL if TikTok copied extra caption text along with the link
+                const urlMatch = pastedText.match(/https?:\/\/[^\s]+/);
+                const cleanUrl = urlMatch ? urlMatch[0] : pastedText.trim();
+
+                urlInput.value = cleanUrl;
+                clearBtn.classList.remove('hidden');
+                showToast('បានបិទភ្ជាប់តំណភ្ជាប់ដោយជោគជ័យ!', 'success');
+
+                // Automatically trigger search if it looks like a TikTok link
+                if (cleanUrl.includes('tiktok.com')) {
+                    fetchVideo();
+                }
+            } else {
+                // Method 3: Final manual prompt if browser strictly blocks programmatic paste
+                urlInput.focus();
+                urlInput.select();
+                showToast('កម្មវិធីរុករកបានបិទសិទ្ធិ Paste ស្វ័យប្រវត្តិ! សូមចុចឱ្យជាប់ក្នុងប្រអប់ រួចជ្រើសរើស Paste ដោយផ្ទាល់។', 'info');
+            }
+        }
+
+        // Also automatically extract clean URL when user manually pastes into the input box
+        urlInput.addEventListener('paste', (e) => {
+            setTimeout(() => {
+                const rawVal = urlInput.value;
+                const urlMatch = rawVal.match(/https?:\/\/[^\s]+/);
+                if (urlMatch && urlMatch[0] !== rawVal) {
+                    urlInput.value = urlMatch[0];
+                }
+                const cleanVal = urlInput.value.trim();
+                if (cleanVal.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                    // Auto Search immediately after manual paste if it's a TikTok link
+                    if (cleanVal.includes('tiktok.com')) {
+                        fetchVideo();
+                    }
+                }
+            }, 50);
+        });
+
+        // Also handle standard input events (e.g., mobile keyboard clipboard suggestion tap)
+        urlInput.addEventListener('input', () => {
+            const val = urlInput.value.trim();
+            if (val.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        });
+
+        // Clear Input Function
+        function clearInput() {
+            urlInput.value = '';
+            clearBtn.classList.add('hidden');
+            urlInput.focus();
+        }
+
+        // Custom Toast Notification Helper
+        function showToast(message, type = 'info') {
+            toastMessage.textContent = message;
+            toastBox.className = 'transition-all duration-300 transform translate-y-0 rounded-2xl p-3.5 text-sm font-medium flex items-center gap-3 shadow-lg';
+            
+            if (type === 'success') {
+                toastBox.classList.add('bg-emerald-950/90', 'text-emerald-300', 'border', 'border-emerald-700/60');
+                toastIcon.className = 'fa-solid fa-circle-check text-lg text-emerald-400';
+            } else if (type === 'error') {
+                toastBox.classList.add('bg-rose-950/90', 'text-rose-300', 'border', 'border-rose-700/60');
+                toastIcon.className = 'fa-solid fa-circle-exclamation text-lg text-rose-400';
+            } else {
+                toastBox.classList.add('bg-sky-950/90', 'text-sky-300', 'border', 'border-sky-700/60');
+                toastIcon.className = 'fa-solid fa-circle-info text-lg text-sky-400';
+            }
+
+            toastBox.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toastBox.classList.add('hidden');
+            }, 4000);
+        }
+
+        // Fetch Video Data using Public TikWM API
+        async function fetchVideo() {
+            const url = urlInput.value.trim();
+
+            // Basic validation
+            if (!url) {
+                showToast('សូមបញ្ចូលតំណភ្ជាប់ (Link) វីដេអូ TikTok ជាមុនសិន!', 'error');
+                return;
+            }
+
+            if (!url.includes('tiktok.com')) {
+                showToast('តំណភ្ជាប់មិនត្រឹមត្រូវទេ! សូមប្រើ Link របស់ TikTok។', 'error');
+                return;
+            }
+
+            // Reset UI States
+            resultSection.classList.add('hidden');
+            resultSection.classList.remove('flex');
+            loadingState.classList.remove('hidden');
+            videoPlayer.pause();
+
+            try {
+                // Using TikWM public API with hd=1 parameter to retrieve HD stream URL
+                const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`;
+                const response = await fetch(apiUrl);
+                const result = await response.json();
+
+                loadingState.classList.add('hidden');
+
+                if (result.code === 0 && result.data) {
+                    const data = result.data;
+                    currentVideoData = data;
+                    
+                    // Set Video Player Source & Poster
+                    videoPlayer.src = data.play;
+                    videoPlayer.poster = data.cover;
+                    
+                    // Set Metadata
+                    videoTitle.textContent = data.title || 'វីដេអូ TikTok';
+                    authorName.textContent = data.author ? `@${data.author.unique_id}` : '@tiktok_user';
+
+                    // Configure Quality Options (Enable/Disable HD button depending on availability)
+                    if (data.hdplay) {
+                        btnQualityHD.disabled = false;
+                        btnQualityHD.classList.remove('opacity-40', 'cursor-not-allowed');
+                        selectQuality('hd'); // Default to HD when available
+                    } else {
+                        btnQualityHD.disabled = true;
+                        btnQualityHD.classList.add('opacity-40', 'cursor-not-allowed');
+                        selectQuality('sd'); // Fallback to SD
+                    }
+
+                    // Set Audio Download Link
+                    if (data.music) {
+                        saveAudioBtn.href = data.music;
+                        saveAudioBtn.classList.remove('hidden');
+                        setupDirectDownload(saveAudioBtn, data.music, `TikTok_${data.id || 'audio'}.mp3`);
+                    } else {
+                        saveAudioBtn.classList.add('hidden');
+                    }
+
+                    // Show Result Section
+                    resultSection.classList.remove('hidden');
+                    resultSection.classList.add('flex');
+                    showToast('ទាញយកទិន្នន័យវីដេអូបានសម្រេច!', 'success');
+
+                } else {
+                    showToast('មិនអាចទាញយកវីដេអូនេះបានទេ! វីដេអូអាចជាឯកជន ឬត្រូវបានលុប។', 'error');
+                }
+            } catch (error) {
+                loadingState.classList.add('hidden');
+                console.error('Error fetching video:', error);
+                showToast('មានបញ្ហាក្នុងការតភ្ជាប់! សូមពិនិត្យអ៊ីនធឺណិត ឬព្យាយាមម្តងទៀត។', 'error');
+            }
+        }
+
+        // Helper to attempt direct file download without opening a new tab
+        function setupDirectDownload(buttonElement, fileUrl, fileName) {
+            buttonElement.onclick = async (e) => {
+                e.preventDefault();
+                const originalHTML = buttonElement.innerHTML;
+                buttonElement.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> <span>កំពុងរៀបចំឯកសារ...</span>`;
+                
+                try {
+                    const response = await fetch(fileUrl);
+                    const blob = await response.blob();
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    
+                    const tempLink = document.createElement('a');
+                    tempLink.href = blobUrl;
+                    tempLink.download = fileName;
+                    document.body.appendChild(tempLink);
+                    tempLink.click();
+                    document.body.removeChild(tempLink);
+                    window.URL.revokeObjectURL(blobUrl);
+                    
+                    showToast('ចាប់ផ្តើមទាញយកឯកសារហើយ!', 'success');
+                } catch (err) {
+                    // Fallback to opening in new tab if CORS blocks blob fetch
+                    window.open(fileUrl, '_blank');
+                } finally {
+                    buttonElement.innerHTML = originalHTML;
+                }
+            };
+        }
+    </script>
+</body>
+</html>
